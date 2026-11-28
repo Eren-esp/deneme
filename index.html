@@ -67,7 +67,7 @@
 
   <script>
     // Colab'daki cloudflared çıktısından gelen adresi buraya yaz:
-    const API_URL = "https://meanwhile-hosted-samba-gets.trycloudflare.com/";
+    const API_URL = "https://meanwhile-hosted-samba-gets.trycloudflare.com".replace(/\/+$/, "");
     //yazdim
     let mediaRecorder = null;
     let sesParcalari = [];
