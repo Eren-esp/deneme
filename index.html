@@ -3,82 +3,579 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Almanca Telaffuz Analizi</title>
+  <title>AusspracheStudio · Almanca Telaffuz Analizi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      max-width: 720px;
-      margin: 40px auto;
-      padding: 0 16px;
-      line-height: 1.5;
-      color: #1f2937;
+    :root {
+      --bg: #f6f3ec;
+      --surface: #fffdf9;
+      --surface-soft: #efeae0;
+      --ink: #1d242b;
+      --muted: #5f6973;
+      --line: #e2dbd0;
+      --accent: #1f5c52;
+      --accent-hover: #17473f;
+      --accent-soft: #e3efec;
+      --warm: #c96a38;
+      --warm-soft: #faeae2;
+      --good: #1f7a4c;
+      --good-bg: #e7f6ee;
+      --mid: #9c6b14;
+      --mid-bg: #fcf3de;
+      --low: #b83b3b;
+      --low-bg: #fdeaea;
+      --shadow: 0 12px 32px rgba(29, 36, 43, 0.06);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
     }
-    textarea {
-      width: 100%;
-      min-height: 76px;
-      padding: 10px;
-      font-size: 16px;
+
+    * {
       box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(31, 92, 82, 0.08), transparent 42%),
+        radial-gradient(circle at 90% 14%, rgba(201, 106, 56, 0.09), transparent 40%),
+        var(--bg);
+      padding: 28px 16px 56px;
+    }
+
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      margin-bottom: 10px;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: clamp(1.75rem, 3.6vw, 2.35rem);
+      line-height: 1.15;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+      max-width: 560px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--ink);
+    }
+
+    .chips {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
       margin-bottom: 12px;
     }
-    button {
-      padding: 10px 18px;
-      font-size: 15px;
+
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-family: inherit;
       cursor: pointer;
-      margin-right: 8px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
     }
-    #durum {
-      margin-top: 12px;
-      font-weight: bold;
+
+    .chip:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      transform: translateY(-1px);
     }
-    .kelime-kart {
-      border: 1px solid #d1d5db;
-      border-radius: 6px;
-      padding: 10px 12px;
+
+    textarea {
+      width: 100%;
+      min-height: 86px;
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      font-family: inherit;
+      font-size: 1.04rem;
+      line-height: 1.55;
+      color: var(--ink);
+      background: #fff;
+      resize: vertical;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(31, 92, 82, 0.12);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button.action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 11px 18px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button.action-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button.action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    #baslatBtn {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    #baslatBtn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    #durdurBtn {
+      background: var(--warm);
+      color: #fff;
+    }
+
+    #durdurBtn:hover:not(:disabled) {
+      filter: brightness(0.94);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .status-pill.recording {
+      background: var(--warm-soft);
+      color: var(--warm);
+      font-weight: 600;
+    }
+
+    .status-pill.loading {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .status-pill.error {
+      background: var(--low-bg);
+      color: var(--low);
+      font-weight: 600;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.45; }
+    }
+
+    .scores-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 620px) {
+      .scores-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .score-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+    }
+
+    .score-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .score-val {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .score-val span {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(29, 36, 43, 0.1);
+      overflow: hidden;
       margin-top: 10px;
     }
-    .iyi { border-left: 5px solid #16a34a; }
-    .orta { border-left: 5px solid #eab308; }
-    .zayif { border-left: 5px solid #dc2626; }
-    .fonem {
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.35s ease;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 4px 0 12px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .legend {
+      display: flex;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .legend i {
       display: inline-block;
-      background: #f3f4f6;
-      padding: 2px 6px;
-      border-radius: 4px;
-      margin: 4px 4px 0 0;
-      font-size: 13px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .words-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .word-card {
+      border: 1px solid var(--line);
+      border-left-width: 5px;
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      background: #fff;
+    }
+
+    .word-card.iyi {
+      border-left-color: var(--good);
+    }
+
+    .word-card.orta {
+      border-left-color: #d4941a;
+    }
+
+    .word-card.zayif {
+      border-left-color: var(--low);
+    }
+
+    .word-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .word-text {
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .score-chip {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .iyi .score-chip {
+      background: var(--good-bg);
+      color: var(--good);
+    }
+
+    .orta .score-chip {
+      background: var(--mid-bg);
+      color: var(--mid);
+    }
+
+    .zayif .score-chip {
+      background: var(--low-bg);
+      color: var(--low);
+    }
+
+    .phonemes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .phoneme-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      background: var(--surface-soft);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.12s ease;
+    }
+
+    .phoneme-pill:hover,
+    .phoneme-pill.active {
+      border-color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    .phoneme-pill.p-iyi {
+      background: var(--good-bg);
+      color: var(--good);
+    }
+
+    .phoneme-pill.p-orta {
+      background: var(--mid-bg);
+      color: var(--mid);
+    }
+
+    .phoneme-pill.p-zayif {
+      background: var(--low-bg);
+      color: var(--low);
+    }
+
+    .detail-note {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      min-height: 20px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 26px 14px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      border: 1px dashed var(--line);
+      border-radius: var(--radius-md);
+      background: rgba(239, 234, 224, 0.45);
     }
   </style>
 </head>
 <body>
-  <h1>Almanca Telaffuz Analizi</h1>
+  <div class="wrap">
+    <header class="header">
+      <div>
+        <div class="badge">
+          <span class="badge-dot"></span>
+          Almanca Telaffuz Laboratuvarı
+        </div>
+        <h1>AusspracheStudio</h1>
+        <p class="subtitle">
+          Almanca bir cümle seç veya yaz, mikrofona oku ve kelime ile fonem düzeyinde anlık telaffuz geri bildirimi al.
+        </p>
+      </div>
+    </header>
 
-  <label for="hedefMetin"><strong>Hedef Almanca Metin:</strong></label>
-  <textarea id="hedefMetin">Der Manavgat-Wasserfall ist sehr schön.</textarea>
+    <section class="card" aria-label="Kayıt ve Metin Alanı">
+      <div class="label-row">
+        <label for="hedefMetin">Hedef Almanca Metin</label>
+        <span style="font-size: 0.8rem; color: var(--muted);">Hızlı örnek seçebilirsin</span>
+      </div>
 
-  <div>
-    <button id="baslatBtn" type="button">Kaydı Başlat</button>
-    <button id="durdurBtn" type="button" disabled>Kaydı Durdur ve Analiz Et</button>
+      <div class="chips" id="ornekCumleler">
+        <button type="button" class="chip" data-text="Guten Morgen, wie geht es dir?">Guten Morgen, wie geht es dir?</button>
+        <button type="button" class="chip" data-text="Ich lerne jeden Tag ein bisschen Deutsch.">Ich lerne jeden Tag ein bisschen Deutsch.</button>
+        <button type="button" class="chip" data-text="Der Manavgat-Wasserfall ist sehr schön.">Der Manavgat-Wasserfall ist sehr schön.</button>
+      </div>
+
+      <textarea id="hedefMetin">Guten Morgen, wie geht es dir?</textarea>
+
+      <div class="controls">
+        <div class="btn-group">
+          <button id="baslatBtn" class="action-btn" type="button">
+            <span>●</span> Kaydı Başlat
+          </button>
+          <button id="durdurBtn" class="action-btn" type="button" disabled>
+            <span>■</span> Durdur ve Analiz Et
+          </button>
+        </div>
+
+        <div id="durumKutusu" class="status-pill">
+          <span id="durumMetni">Hazır · Mikrofon bekleniyor</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="sonucKarti" aria-label="Analiz Sonuçları">
+      <div id="ozetAlan">
+        <div class="empty-state">
+          Henüz analiz yapılmadı. Kaydı başlatıp cümleyi okuduktan sonra genel puan, doğruluk, akıcılık ve fonem kırılımları burada görünecek.
+        </div>
+      </div>
+
+      <div id="detayAlan" style="display: none; margin-top: 18px;">
+        <div class="section-heading">
+          <h2>Kelime ve Fonem Kırılımı</h2>
+          <div class="legend">
+            <span><i style="background: var(--good);"></i>80+ İyi</span>
+            <span><i style="background: #d4941a;"></i>60–79 Geliştirilebilir</span>
+            <span><i style="background: var(--low);"></i>&lt;60 Odaklan</span>
+          </div>
+        </div>
+        <div id="kelimeler" class="words-list"></div>
+        <div id="fonemOdak" class="detail-note">İpucu: Detayını incelemek istediğin fonem etiketine tıklayabilirsin.</div>
+      </div>
+    </section>
   </div>
 
-  <div id="durum">Hazır.</div>
-  <div id="ozet"></div>
-  <div id="kelimeler"></div>
-
   <script>
-    // Colab'daki cloudflared çıktısından gelen adresi buraya yaz:
-    const API_URL = "https://meanwhile-hosted-samba-gets.trycloudflare.com".replace(/\/+$/, "");
-    //yazdim
+    const HAM_API_URL = "https://meanwhile-hosted-samba-gets.trycloudflare.com";
+    const API_URL = HAM_API_URL.replace(/\/+$/, "");
+
     let mediaRecorder = null;
     let sesParcalari = [];
 
     const baslatBtn = document.getElementById("baslatBtn");
     const durdurBtn = document.getElementById("durdurBtn");
-    const durumEl = document.getElementById("durum");
-    const ozetEl = document.getElementById("ozet");
+    const durumKutusu = document.getElementById("durumKutusu");
+    const durumMetni = document.getElementById("durumMetni");
+    const hedefMetinEl = document.getElementById("hedefMetin");
+    const ozetAlan = document.getElementById("ozetAlan");
+    const detayAlan = document.getElementById("detayAlan");
     const kelimelerEl = document.getElementById("kelimeler");
+    const fonemOdak = document.getElementById("fonemOdak");
 
-    // Sayfa açıldığında Colab sunucusunu sessizce uyandırmak için ping at
+    function durumAyarla(mesaj, mod = "idle") {
+      durumKutusu.className = "status-pill" + (mod !== "idle" ? ` ${mod}` : "");
+      const gosterPulse = mod === "recording" || mod === "loading";
+      durumKutusu.innerHTML = `${gosterPulse ? '<span class="pulse-dot"></span>' : ""}<span>${mesaj}</span>`;
+    }
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        hedefMetinEl.value = chip.dataset.text;
+        hedefMetinEl.focus();
+      });
+    });
+
     fetch(`${API_URL}/`).catch(() => {});
 
     baslatBtn.addEventListener("click", async () => {
@@ -88,23 +585,25 @@
         mediaRecorder = new MediaRecorder(stream);
 
         mediaRecorder.ondataavailable = (event) => {
-          if (event.data.size > 0) {
+          if (event.data && event.data.size > 0) {
             sesParcalari.push(event.data);
           }
         };
 
         mediaRecorder.onstop = async () => {
           stream.getTracks().forEach((track) => track.stop());
-          const audioBlob = new Blob(sesParcalari, { type: mediaRecorder.mimeType || "audio/webm" });
+          const audioBlob = new Blob(sesParcalari, {
+            type: mediaRecorder.mimeType || "audio/webm"
+          });
           await analizeGonder(audioBlob);
         };
 
         mediaRecorder.start();
         baslatBtn.disabled = true;
         durdurBtn.disabled = false;
-        durumEl.textContent = "Kayıt alınıyor... Cümleyi oku ve durdur.";
+        durumAyarla("Kayıt alınıyor · Cümleyi net şekilde oku", "recording");
       } catch (err) {
-        durumEl.textContent = "Mikrofon izni alınamadı: " + err.message;
+        durumAyarla("Mikrofon izni alınamadı: " + err.message, "error");
       }
     });
 
@@ -113,14 +612,14 @@
         mediaRecorder.stop();
         durdurBtn.disabled = true;
         baslatBtn.disabled = false;
-        durumEl.textContent = "Ses sunucuya gönderiliyor ve analiz ediliyor...";
+        durumAyarla("Ses analiz ediliyor...", "loading");
       }
     });
 
     async function analizeGonder(audioBlob) {
-      const referenceText = document.getElementById("hedefMetin").value.trim();
+      const referenceText = hedefMetinEl.value.trim();
       if (!referenceText) {
-        durumEl.textContent = "Lütfen önce bir hedef metin gir.";
+        durumAyarla("Lütfen önce bir Almanca metin gir.", "error");
         return;
       }
 
@@ -135,42 +634,96 @@
         });
 
         if (!res.ok) {
-          throw new Error("Sunucu yanıtı: " + res.status);
+          throw new Error(`Sunucu kodu ${res.status}`);
         }
 
         const veri = await res.json();
         sonucuGoster(veri);
-        durumEl.textContent = "Analiz tamamlandı.";
+        durumAyarla("Analiz tamamlandı", "idle");
       } catch (err) {
-        durumEl.textContent = "Analiz hatası: " + err.message;
+        durumAyarla("Bağlantı/Analiz hatası: " + err.message, "error");
       }
     }
 
+    function puanSinifi(puan) {
+      if (puan >= 80) return "iyi";
+      if (puan >= 60) return "orta";
+      return "zayif";
+    }
+
+    function puanGuvenli(deger) {
+      const sayi = Number(deger);
+      return Number.isFinite(sayi) ? Math.max(0, Math.min(100, sayi)) : 0;
+    }
+
     function sonucuGoster(veri) {
-      ozetEl.innerHTML = `
-        <h3>Genel Sonuç</h3>
-        <p>
-          <strong>Genel Puan:</strong> ${veri.overall_score} / 100 |
-          <strong>Doğruluk:</strong> ${veri.accuracy_score} / 100 |
-          <strong>Akıcılık:</strong> ${veri.fluency_score} / 100
-        </p>
+      const overall = puanGuvenli(veri.overall_score);
+      const accuracy = puanGuvenli(veri.accuracy_score);
+      const fluency = puanGuvenli(veri.fluency_score);
+
+      ozetAlan.innerHTML = `
+        <div class="scores-grid">
+          <div class="score-box">
+            <div class="score-title">Genel Puan</div>
+            <div class="score-val">${overall.toFixed(1)} <span>/ 100</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width: ${overall}%;"></div></div>
+          </div>
+          <div class="score-box">
+            <div class="score-title">Doğruluk</div>
+            <div class="score-val">${accuracy.toFixed(1)} <span>/ 100</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width: ${accuracy}%;"></div></div>
+          </div>
+          <div class="score-box">
+            <div class="score-title">Akıcılık</div>
+            <div class="score-val">${fluency.toFixed(1)} <span>/ 100</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width: ${fluency}%;"></div></div>
+          </div>
+        </div>
       `;
 
-      kelimelerEl.innerHTML = "<h3>Kelime ve Fonem Detayları</h3>";
-      (veri.words || []).forEach((w) => {
-        const sinif = w.score >= 80 ? "iyi" : w.score >= 60 ? "orta" : "zayif";
-        const fonemHtml = (w.phonemes || [])
-          .map((p) => `<span class="fonem">${p.phoneme}: ${p.score}</span>`)
-          .join("");
+      kelimelerEl.innerHTML = "";
+      fonemOdak.textContent = "İpucu: Detayını incelemek istediğin fonem etiketine tıklayabilirsin.";
 
-        const div = document.createElement("div");
-        div.className = `kelime-kart ${sinif}`;
-        div.innerHTML = `
-          <div><strong>${w.word}</strong> — Skor: <strong>${w.score}</strong></div>
-          <div>${fonemHtml}</div>
+      const kelimeler = Array.isArray(veri.words) ? veri.words : [];
+      kelimeler.forEach((w) => {
+        const wScore = puanGuvenli(w.score);
+        const sinif = puanSinifi(wScore);
+
+        const kart = document.createElement("div");
+        kart.className = `word-card ${sinif}`;
+
+        const ust = document.createElement("div");
+        ust.className = "word-top";
+        ust.innerHTML = `
+          <span class="word-text">${w.word}</span>
+          <span class="score-chip">${wScore.toFixed(1)} puan</span>
         `;
-        kelimelerEl.appendChild(div);
+
+        const fonemAlani = document.createElement("div");
+        fonemAlani.className = "phonemes";
+
+        const fonemler = Array.isArray(w.phonemes) ? w.phonemes : [];
+        fonemler.forEach((p) => {
+          const pScore = puanGuvenli(p.score);
+          const pSinif = puanSinifi(pScore);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `phoneme-pill p-${pSinif}`;
+          btn.textContent = `${p.phoneme} · ${pScore.toFixed(0)}`;
+          btn.addEventListener("click", () => {
+            document.querySelectorAll(".phoneme-pill.active").forEach((el) => el.classList.remove("active"));
+            btn.classList.add("active");
+            fonemOdak.innerHTML = `<strong>"${w.word}"</strong> kelimesindeki <strong>/${p.phoneme}/</strong> fonemi <strong>${pScore.toFixed(1)} / 100</strong> aldı.`;
+          });
+          fonemAlani.appendChild(btn);
+        });
+
+        kart.appendChild(ust);
+        kart.appendChild(fonemAlani);
+        kelimelerEl.appendChild(kart);
       });
+
+      detayAlan.style.display = "block";
     }
   </script>
 </body>
