@@ -1,117 +1,177 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Modern Calculator</title>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background: linear-gradient(135deg, #1e1e2f, #2a2a40); display: flex; justify-content: center; align-items: center; height: 100vh; color: #fff; }
-        .calculator { background: #232336; width: 340px; padding: 20px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
-        .display { background: #151522; padding: 20px; border-radius: 10px; text-align: right; margin-bottom: 20px; word-wrap: break-word; word-break: break-all; }
-        .previous-operand { color: #888; font-size: 0.9rem; min-height: 20px; }
-        .current-operand { color: #ffffff; font-size: 2.2rem; font-weight: 600; margin-top: 5px; }
-        .buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-        button { background: #2e2e48; border: none; outline: none; padding: 16px; font-size: 1.1rem; color: #fff; border-radius: 10px; cursor: pointer; transition: background 0.2s, transform 0.1s; }
-        button:hover { background: #3e3e60; }
-        button:active { transform: scale(0.95); }
-        .span-two { grid-column: span 2; }
-        .operator { background: #4a4ae2; color: #fff; }
-        .operator:hover { background: #5e5ee8; }
-        .action { background: #3a3a54; color: #ff6b6b; }
-        .action:hover { background: #4a4a68; }
-        .equals { background: #00b894; color: #fff; }
-        .equals:hover { background: #00cec9; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Almanca Telaffuz Analizi</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 0 16px;
+      line-height: 1.5;
+      color: #1f2937;
+    }
+    textarea {
+      width: 100%;
+      min-height: 76px;
+      padding: 10px;
+      font-size: 16px;
+      box-sizing: border-box;
+      margin-bottom: 12px;
+    }
+    button {
+      padding: 10px 18px;
+      font-size: 15px;
+      cursor: pointer;
+      margin-right: 8px;
+    }
+    #durum {
+      margin-top: 12px;
+      font-weight: bold;
+    }
+    .kelime-kart {
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    .iyi { border-left: 5px solid #16a34a; }
+    .orta { border-left: 5px solid #eab308; }
+    .zayif { border-left: 5px solid #dc2626; }
+    .fonem {
+      display: inline-block;
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin: 4px 4px 0 0;
+      font-size: 13px;
+    }
+  </style>
 </head>
 <body>
-    <div class="calculator">
-        <div class="display">
-            <div data-previous-operand class="previous-operand"></div>
-            <div data-current-operand class="current-operand">0</div>
-        </div>
-        <div class="buttons">
-            <button data-all-clear class="action span-two">AC</button>
-            <button data-delete class="action">DEL</button>
-            <button data-operation class="operator">÷</button>
-            <button data-number>7</button>
-            <button data-number>8</button>
-            <button data-number>9</button>
-            <button data-operation class="operator">×</button>
-            <button data-number>4</button>
-            <button data-number>5</button>
-            <button data-number>6</button>
-            <button data-operation class="operator">-</button>
-            <button data-number>1</button>
-            <button data-number>2</button>
-            <button data-number>3</button>
-            <button data-operation class="operator">+</button>
-            <button data-number>0</button>
-            <button data-number>.</button>
-            <button data-equals class="equals span-two">=</button>
-        </div>
-    </div>
-    <script>
-        class Calculator {
-            constructor(prevEl, currEl) {
-                this.prevEl = prevEl;
-                this.currEl = currEl;
-                this.clear();
-            }
-            clear() {
-                this.curr = '0';
-                this.prev = '';
-                this.op = undefined;
-            }
-            delete() {
-                if (this.curr === '0') return;
-                this.curr = this.curr.length === 1 ? '0' : this.curr.slice(0, -1);
-            }
-            appendNumber(num) {
-                if (num === '.' && this.curr.includes('.')) return;
-                this.curr = this.curr === '0' && num !== '.' ? num.toString() : this.curr + num.toString();
-            }
-            chooseOperation(op) {
-                if (this.curr === '') return;
-                if (this.prev !== '') this.compute();
-                this.op = op;
-                this.prev = this.curr;
-                this.curr = '';
-            }
-            compute() {
-                let res;
-                const p = parseFloat(this.prev), c = parseFloat(this.curr);
-                if (isNaN(p) || isNaN(c)) return;
-                if (this.op === '+') res = p + c;
-                else if (this.op === '-') res = p - c;
-                else if (this.op === '×') res = p * c;
-                else if (this.op === '÷') res = p / c;
-                else return;
-                this.curr = res;
-                this.op = undefined;
-                this.prev = '';
-            }
-            updateDisplay() {
-                this.currEl.innerText = this.curr;
-                this.prevEl.innerText = this.op != null ? `${this.prev} ${this.op}` : '';
-            }
-        }
-        const calc = new Calculator(document.querySelector('[data-previous-operand]'), document.querySelector('[data-current-operand]'));
-        document.querySelectorAll('[data-number]').forEach(b => b.addEventListener('click', () => { calc.appendNumber(b.innerText); calc.updateDisplay(); }));
-        document.querySelectorAll('[data-operation]').forEach(b => b.addEventListener('click', () => { calc.chooseOperation(b.innerText); calc.updateDisplay(); }));
-        document.querySelector('[data-equals]').addEventListener('click', () => { calc.compute(); calc.updateDisplay(); });
-        document.querySelector('[data-all-clear]').addEventListener('click', () => { calc.clear(); calc.updateDisplay(); });
-        document.querySelector('[data-delete]').addEventListener('click', () => { calc.delete(); calc.updateDisplay(); });
-        document.addEventListener('keydown', e => {
-            if ((e.key >= 0 && e.key <= 9) || e.key === '.') { calc.appendNumber(e.key); calc.updateDisplay(); }
-            if (e.key === '+') { calc.chooseOperation('+'); calc.updateDisplay(); }
-            if (e.key === '-') { calc.chooseOperation('-'); calc.updateDisplay(); }
-            if (e.key === '*') { calc.chooseOperation('×'); calc.updateDisplay(); }
-            if (e.key === '/') { calc.chooseOperation('÷'); calc.updateDisplay(); }
-            if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calc.compute(); calc.updateDisplay(); }
-            if (e.key === 'Backspace') { calc.delete(); calc.updateDisplay(); }
-            if (e.key === 'Escape') { calc.clear(); calc.updateDisplay(); }
+  <h1>Almanca Telaffuz Analizi</h1>
+
+  <label for="hedefMetin"><strong>Hedef Almanca Metin:</strong></label>
+  <textarea id="hedefMetin">Der Manavgat-Wasserfall ist sehr schön.</textarea>
+
+  <div>
+    <button id="baslatBtn" type="button">Kaydı Başlat</button>
+    <button id="durdurBtn" type="button" disabled>Kaydı Durdur ve Analiz Et</button>
+  </div>
+
+  <div id="durum">Hazır.</div>
+  <div id="ozet"></div>
+  <div id="kelimeler"></div>
+
+  <script>
+    // Colab'daki cloudflared çıktısından gelen adresi buraya yaz:
+    const API_URL = "https://BURAYA-TUNEL-ADRESI.trycloudflare.com";
+
+    let mediaRecorder = null;
+    let sesParcalari = [];
+
+    const baslatBtn = document.getElementById("baslatBtn");
+    const durdurBtn = document.getElementById("durdurBtn");
+    const durumEl = document.getElementById("durum");
+    const ozetEl = document.getElementById("ozet");
+    const kelimelerEl = document.getElementById("kelimeler");
+
+    // Sayfa açıldığında Colab sunucusunu sessizce uyandırmak için ping at
+    fetch(`${API_URL}/`).catch(() => {});
+
+    baslatBtn.addEventListener("click", async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        sesParcalari = [];
+        mediaRecorder = new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            sesParcalari.push(event.data);
+          }
+        };
+
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach((track) => track.stop());
+          const audioBlob = new Blob(sesParcalari, { type: mediaRecorder.mimeType || "audio/webm" });
+          await analizeGonder(audioBlob);
+        };
+
+        mediaRecorder.start();
+        baslatBtn.disabled = true;
+        durdurBtn.disabled = false;
+        durumEl.textContent = "Kayıt alınıyor... Cümleyi oku ve durdur.";
+      } catch (err) {
+        durumEl.textContent = "Mikrofon izni alınamadı: " + err.message;
+      }
+    });
+
+    durdurBtn.addEventListener("click", () => {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+        durdurBtn.disabled = true;
+        baslatBtn.disabled = false;
+        durumEl.textContent = "Ses sunucuya gönderiliyor ve analiz ediliyor...";
+      }
+    });
+
+    async function analizeGonder(audioBlob) {
+      const referenceText = document.getElementById("hedefMetin").value.trim();
+      if (!referenceText) {
+        durumEl.textContent = "Lütfen önce bir hedef metin gir.";
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("reference_text", referenceText);
+      formData.append("audio", audioBlob, "kayit.webm");
+
+      try {
+        const res = await fetch(`${API_URL}/assess`, {
+          method: "POST",
+          body: formData
         });
-    </script>
+
+        if (!res.ok) {
+          throw new Error("Sunucu yanıtı: " + res.status);
+        }
+
+        const veri = await res.json();
+        sonucuGoster(veri);
+        durumEl.textContent = "Analiz tamamlandı.";
+      } catch (err) {
+        durumEl.textContent = "Analiz hatası: " + err.message;
+      }
+    }
+
+    function sonucuGoster(veri) {
+      ozetEl.innerHTML = `
+        <h3>Genel Sonuç</h3>
+        <p>
+          <strong>Genel Puan:</strong> ${veri.overall_score} / 100 |
+          <strong>Doğruluk:</strong> ${veri.accuracy_score} / 100 |
+          <strong>Akıcılık:</strong> ${veri.fluency_score} / 100
+        </p>
+      `;
+
+      kelimelerEl.innerHTML = "<h3>Kelime ve Fonem Detayları</h3>";
+      (veri.words || []).forEach((w) => {
+        const sinif = w.score >= 80 ? "iyi" : w.score >= 60 ? "orta" : "zayif";
+        const fonemHtml = (w.phonemes || [])
+          .map((p) => `<span class="fonem">${p.phoneme}: ${p.score}</span>`)
+          .join("");
+
+        const div = document.createElement("div");
+        div.className = `kelime-kart ${sinif}`;
+        div.innerHTML = `
+          <div><strong>${w.word}</strong> — Skor: <strong>${w.score}</strong></div>
+          <div>${fonemHtml}</div>
+        `;
+        kelimelerEl.appendChild(div);
+      });
+    }
+  </script>
 </body>
 </html>
