@@ -202,6 +202,25 @@
       color: var(--ink);
     }
 
+    .hiz-secici {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .hiz-secici select {
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
     .chips {
       display: flex;
       gap: 7px;
@@ -270,9 +289,9 @@
       gap: 8px;
       border: none;
       border-radius: var(--radius-sm);
-      padding: 11px 18px;
+      padding: 11px 16px;
       font-family: inherit;
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
       transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
@@ -305,13 +324,15 @@
       filter: brightness(0.94);
     }
 
-    #ornekDinleBtn {
+    #ornekDinleBtn,
+    #ornekAnalizBtn {
       background: var(--surface-soft);
       color: var(--ink);
       border: 1px solid var(--line);
     }
 
-    #ornekDinleBtn:hover:not(:disabled) {
+    #ornekDinleBtn:hover:not(:disabled),
+    #ornekAnalizBtn:hover:not(:disabled) {
       border-color: var(--accent);
       background: var(--accent-soft);
       color: var(--accent);
@@ -581,9 +602,9 @@
           <span class="badge-dot"></span>
           Almanca Telaffuz Laboratuvarı
         </div>
-        <h1 id="siteBaslik" title="Gizli ayarlar için 5 kez tıkla veya Ctrl+Alt+D bas">AusspracheStudio</h1>
+        <h1 id="siteBaslik" title="">AusspracheStudio</h1>
         <p class="subtitle">
-          Almanca bir cümle seç veya yaz, mikrofona oku ve kelime ile fonem düzeyinde anlık telaffuz geri bildirimi al.
+          Almanca bir cümle seç veya yaz, örnek okumayı dinle veya mikrofona oku ve kelime ile fonem düzeyinde geri bildirim al.
         </p>
       </div>
     </header>
@@ -609,7 +630,14 @@
     <section class="card" aria-label="Kayıt ve Metin Alanı">
       <div class="label-row">
         <label for="hedefMetin">Hedef Almanca Metin</label>
-        <span style="font-size: 0.8rem; color: var(--muted);">Hızlı örnek seçebilirsin</span>
+        <div class="hiz-secici">
+          <span>Okuma hızı:</span>
+          <select id="okumaHiziSec">
+            <option value="-15%">0.85x (Yavaş)</option>
+            <option value="-5%" selected>0.95x (Net)</option>
+            <option value="+0%">1.00x (Doğal)</option>
+          </select>
+        </div>
       </div>
 
       <div class="chips" id="ornekCumleler">
@@ -631,6 +659,9 @@
           <button id="ornekDinleBtn" class="action-btn" type="button">
             <span>▶</span> Örnek Okuma Hazırla
           </button>
+          <button id="ornekAnalizBtn" class="action-btn" type="button">
+            <span>◎</span> Örnek Sesi Analiz Et
+          </button>
         </div>
 
         <div id="durumKutusu" class="status-pill">
@@ -642,7 +673,7 @@
     <section class="card" id="sonucKarti" aria-label="Analiz Sonuçları">
       <div id="ozetAlan">
         <div class="empty-state">
-          Henüz analiz yapılmadı. Kaydı başlatıp cümleyi okuduktan sonra genel puan, doğruluk, akıcılık ve fonem kırılımları burada görünecek.
+          Henüz analiz yapılmadı. Kaydı başlatıp cümleyi okuduktan veya örnek sesi analiz ettikten sonra puanlar burada görünecek.
         </div>
       </div>
 
@@ -686,8 +717,10 @@
     let tikZamanlayici = null;
     let devKilitAcik = false;
 
-    // Tek seferlik hazırlanan örnek okuma önbelleği (metin -> hazır durum)
+    // Tek seferlik üretilen örnek ses önbellekleri: anahtar -> { url, blob }
+    const ttsOnbellegi = new Map();
     const hazirOkumaOnbellegi = new Set();
+    let aktifSesElementi = null;
     let okumaCaliniyor = false;
 
     const siteBaslikEl = document.getElementById("siteBaslik");
@@ -698,9 +731,11 @@
     const devKilitleBtn = document.getElementById("devKilitleBtn");
     const devDurumSatiri = document.getElementById("devDurumSatiri");
 
+    const okumaHiziSec = document.getElementById("okumaHiziSec");
     const baslatBtn = document.getElementById("baslatBtn");
     const durdurBtn = document.getElementById("durdurBtn");
     const ornekDinleBtn = document.getElementById("ornekDinleBtn");
+    const ornekAnalizBtn = document.getElementById("ornekAnalizBtn");
     const durumKutusu = document.getElementById("durumKutusu");
     const hedefMetinEl = document.getElementById("hedefMetin");
     const ozetAlan = document.getElementById("ozetAlan");
@@ -708,24 +743,18 @@
     const kelimelerEl = document.getElementById("kelimeler");
     const fonemOdak = document.getElementById("fonemOdak");
 
-    function almancaSesSec() {
-      if (!("speechSynthesis" in window)) return null;
-      const sesler = window.speechSynthesis.getVoices() || [];
-      return (
-        sesler.find((v) => v.lang && v.lang.toLowerCase().startsWith("de") && /natural|google|anna|viktor|katja/i.test(v.name)) ||
-        sesler.find((v) => v.lang && v.lang.toLowerCase().startsWith("de")) ||
-        null
-      );
+    function mevcutTtsAnahtari(metin = hedefMetinEl.value.trim(), rate = okumaHiziSec.value) {
+      return `${rate}::${metin}`;
     }
 
     function ornekButonDurumGuncelle() {
-      const metin = hedefMetinEl.value.trim();
+      const anahtar = mevcutTtsAnahtari();
       if (okumaCaliniyor) {
         ornekDinleBtn.classList.add("ready");
         ornekDinleBtn.innerHTML = "<span>■</span> Okumayı Durdur";
         return;
       }
-      if (metin && hazirOkumaOnbellegi.has(metin)) {
+      if (hazirOkumaOnbellegi.has(anahtar)) {
         ornekDinleBtn.classList.add("ready");
         ornekDinleBtn.innerHTML = "<span>▶</span> Örnek Okumayı Dinle";
       } else {
@@ -734,69 +763,150 @@
       }
     }
 
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.getVoices();
-      window.speechSynthesis.onvoiceschanged = () => almancaSesSec();
+    function mevcutMetniDurdur() {
+      if (aktifSesElementi) {
+        aktifSesElementi.pause();
+        aktifSesElementi.currentTime = 0;
+        aktifSesElementi = null;
+      }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      okumaCaliniyor = false;
+      ornekButonDurumGuncelle();
     }
 
-    hedefMetinEl.addEventListener("input", () => {
-      if (okumaCaliniyor) {
-        window.speechSynthesis.cancel();
-        okumaCaliniyor = false;
+    function speechSynthesisYedekOkut(metin) {
+      if (!("speechSynthesis" in window)) {
+        durumAyarla("Örnek okuma sesine ulaşılamadı.", "error");
+        return;
       }
-      ornekButonDurumGuncelle();
-    });
+      window.speechSynthesis.cancel();
+      const ifade = new SpeechSynthesisUtterance(metin);
+      const sesler = window.speechSynthesis.getVoices() || [];
+      const deVoice =
+        sesler.find((v) => v.lang && v.lang.toLowerCase().startsWith("de") && /natural|google|anna|viktor|katja/i.test(v.name)) ||
+        sesler.find((v) => v.lang && v.lang.toLowerCase().startsWith("de")) ||
+        null;
+      if (deVoice) ifade.voice = deVoice;
+      ifade.lang = "de-DE";
+      ifade.rate = okumaHiziSec.value === "-15%" ? 0.85 : okumaHiziSec.value === "+0%" ? 1.0 : 0.94;
 
-    ornekDinleBtn.addEventListener("click", () => {
+      ifade.onstart = () => {
+        okumaCaliniyor = true;
+        ornekButonDurumGuncelle();
+        durumAyarla("Yerel Almanca sesle okunuyor...", "loading");
+      };
+      ifade.onend = () => {
+        okumaCaliniyor = false;
+        hazirOkumaOnbellegi.add(mevcutTtsAnahtari(metin, okumaHiziSec.value));
+        ornekButonDurumGuncelle();
+        durumAyarla("Örnek okuma hazır", "idle");
+      };
+      ifade.onerror = () => {
+        okumaCaliniyor = false;
+        ornekButonDurumGuncelle();
+        durumAyarla("Ses üretimi başarısız oldu.", "error");
+      };
+      window.speechSynthesis.speak(ifade);
+    }
+
+    async function ornekSesiGetirVeyaHazirla(metin, rate) {
+      const anahtar = mevcutTtsAnahtari(metin, rate);
+      if (ttsOnbellegi.has(anahtar)) {
+        return ttsOnbellegi.get(anahtar);
+      }
+
+      durumAyarla("Örnek ses ilk kez hazırlanıyor...", "loading");
+      const yanit = await fetch(`${API_URL}/tts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: metin, rate })
+      });
+
+      if (!yanit.ok) {
+        throw new Error(`TTS sunucu kodu ${yanit.status}`);
+      }
+
+      const blob = await yanit.blob();
+      const url = URL.createObjectURL(blob);
+      const kayit = { url, blob };
+      ttsOnbellegi.set(anahtar, kayit);
+      hazirOkumaOnbellegi.add(anahtar);
+      ornekButonDurumGuncelle();
+      return kayit;
+    }
+
+    ornekDinleBtn.addEventListener("click", async () => {
       const metin = hedefMetinEl.value.trim();
       if (!metin) {
         durumAyarla("Örnek okuma için önce bir Almanca metin gir.", "error");
         return;
       }
 
-      if (!("speechSynthesis" in window)) {
-        durumAyarla("Bu tarayıcı sesli okuma (SpeechSynthesis) desteklemiyor.", "error");
-        return;
-      }
-
       if (okumaCaliniyor) {
-        window.speechSynthesis.cancel();
-        okumaCaliniyor = false;
-        ornekButonDurumGuncelle();
+        mevcutMetniDurdur();
         durumAyarla("Örnek okuma durduruldu", "idle");
         return;
       }
 
-      window.speechSynthesis.cancel();
-      const ifade = new SpeechSynthesisUtterance(metin);
-      const deVoice = almancaSesSec();
-      if (deVoice) {
-        ifade.voice = deVoice;
+      const rate = okumaHiziSec.value;
+
+      try {
+        const kayit = await ornekSesiGetirVeyaHazirla(metin, rate);
+        const audio = new Audio(kayit.url);
+        aktifSesElementi = audio;
+
+        audio.onplay = () => {
+          okumaCaliniyor = true;
+          ornekButonDurumGuncelle();
+          durumAyarla("Almanca örnek okuma çalınıyor...", "loading");
+        };
+
+        audio.onended = () => {
+          okumaCaliniyor = false;
+          aktifSesElementi = null;
+          ornekButonDurumGuncelle();
+          durumAyarla("Örnek okuma önbellekte hazır · Tekrar dinleyebilirsin", "idle");
+        };
+
+        audio.onerror = () => {
+          okumaCaliniyor = false;
+          aktifSesElementi = null;
+          ttsOnbellegi.delete(mevcutTtsAnahtari(metin, rate));
+          hazirOkumaOnbellegi.delete(mevcutTtsAnahtari(metin, rate));
+          ornekButonDurumGuncelle();
+          speechSynthesisYedekOkut(metin);
+        };
+
+        await audio.play();
+      } catch (_) {
+        speechSynthesisYedekOkut(metin);
       }
-      ifade.lang = "de-DE";
-      ifade.rate = 0.94;
-      ifade.pitch = 1.0;
+    });
 
-      ifade.onstart = () => {
-        okumaCaliniyor = true;
-        ornekButonDurumGuncelle();
-        durumAyarla("Almanca örnek okuma çalınıyor...", "loading");
-      };
+    ornekAnalizBtn.addEventListener("click", async () => {
+      const metin = hedefMetinEl.value.trim();
+      if (!metin) {
+        durumAyarla("Önce bir Almanca metin gir.", "error");
+        return;
+      }
+      mevcutMetniDurdur();
+      try {
+        const kayit = await ornekSesiGetirVeyaHazirla(metin, okumaHiziSec.value);
+        durumAyarla("Örnek ses akustik modelde analiz ediliyor...", "loading");
+        await analizeGonder(kayit.blob, "ornek.mp3");
+      } catch (err) {
+        durumAyarla("Örnek analiz hatası: " + err.message, "error");
+      }
+    });
 
-      ifade.onend = () => {
-        okumaCaliniyor = false;
-        hazirOkumaOnbellegi.add(metin);
-        ornekButonDurumGuncelle();
-        durumAyarla("Örnek okuma hazır · Tekrar dinleyebilir veya kayda geçebilirsin", "idle");
-      };
+    hedefMetinEl.addEventListener("input", () => {
+      mevcutMetniDurdur();
+    });
 
-      ifade.onerror = () => {
-        okumaCaliniyor = false;
-        ornekButonDurumGuncelle();
-        durumAyarla("Almanca ses sentezi başlatılamadı (cihazda de-DE sesi kontrol edilmeli).", "error");
-      };
-
-      window.speechSynthesis.speak(ifade);
+    okumaHiziSec.addEventListener("change", () => {
+      mevcutMetniDurdur();
     });
 
     function devPanelBilgiGuncelle(ekMesaj = "") {
@@ -884,10 +994,7 @@
 
     document.querySelectorAll(".chip").forEach((chip) => {
       chip.addEventListener("click", () => {
-        if (okumaCaliniyor) {
-          window.speechSynthesis.cancel();
-          okumaCaliniyor = false;
-        }
+        mevcutMetniDurdur();
         hedefMetinEl.value = chip.dataset.text;
         hedefMetinEl.focus();
         ornekButonDurumGuncelle();
@@ -898,11 +1005,7 @@
     ornekButonDurumGuncelle();
 
     baslatBtn.addEventListener("click", async () => {
-      if (okumaCaliniyor) {
-        window.speechSynthesis.cancel();
-        okumaCaliniyor = false;
-        ornekButonDurumGuncelle();
-      }
+      mevcutMetniDurdur();
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         sesParcalari = [];
@@ -919,7 +1022,7 @@
           const audioBlob = new Blob(sesParcalari, {
             type: mediaRecorder.mimeType || "audio/webm"
           });
-          await analizeGonder(audioBlob);
+          await analizeGonder(audioBlob, "kayit.webm");
         };
 
         mediaRecorder.start();
@@ -940,7 +1043,7 @@
       }
     });
 
-    async function analizeGonder(audioBlob) {
+    async function analizeGonder(audioBlob, dosyaAdi = "kayit.webm") {
       const referenceText = hedefMetinEl.value.trim();
       if (!referenceText) {
         durumAyarla("Lütfen önce bir Almanca metin gir.", "error");
@@ -949,7 +1052,7 @@
 
       const formData = new FormData();
       formData.append("reference_text", referenceText);
-      formData.append("audio", audioBlob, "kayit.webm");
+      formData.append("audio", audioBlob, dosyaAdi);
 
       try {
         const res = await fetch(`${API_URL}/assess`, {
