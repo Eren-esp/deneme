@@ -93,6 +93,8 @@
       line-height: 1.15;
       font-weight: 700;
       letter-spacing: -0.02em;
+      cursor: pointer;
+      user-select: none;
     }
 
     .subtitle {
@@ -109,6 +111,80 @@
       padding: 22px;
       box-shadow: var(--shadow);
       margin-bottom: 18px;
+    }
+
+    .dev-panel {
+      display: none;
+      background: #182026;
+      color: #f3f6f8;
+      border: 1px solid #2b3842;
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .dev-panel.open {
+      display: block;
+    }
+
+    .dev-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .dev-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+    }
+
+    .dev-input-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .dev-input {
+      flex: 1;
+      min-width: 240px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid #394a56;
+      background: #0f1519;
+      color: #fff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.86rem;
+    }
+
+    .dev-btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: #2dd4bf;
+      color: #0b1917;
+    }
+
+    .dev-btn.secondary {
+      background: #2b3842;
+      color: #e2e8f0;
+    }
+
+    .dev-meta {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: #9fb0bd;
+      word-break: break-all;
     }
 
     .label-row {
@@ -487,12 +563,30 @@
           <span class="badge-dot"></span>
           Almanca Telaffuz Laboratuvarı
         </div>
-        <h1>AusspracheStudio</h1>
+        <h1 id="siteBaslik" title="Gizli ayarlar için 5 kez tıkla veya Ctrl+Alt+D bas">AusspracheStudio</h1>
         <p class="subtitle">
           Almanca bir cümle seç veya yaz, mikrofona oku ve kelime ile fonem düzeyinde anlık telaffuz geri bildirimi al.
         </p>
       </div>
     </header>
+
+    <section class="dev-panel" id="devPanel" aria-label="Gizli Geliştirici Paneli">
+      <div class="dev-top">
+        <span class="dev-title">Developer Override · Aktif Tünel Bağlantısı</span>
+        <button type="button" class="dev-btn secondary" id="devKilitleBtn">Kilitle ve Kapat</button>
+      </div>
+      <div class="dev-input-row">
+        <input
+          type="url"
+          id="devUrlInput"
+          class="dev-input"
+          placeholder="https://....trycloudflare.com"
+        />
+        <button type="button" class="dev-btn" id="devKaydetBtn">Kaydet ve Test Et</button>
+        <button type="button" class="dev-btn secondary" id="devSifirlaBtn">Varsayılana Dön</button>
+      </div>
+      <div class="dev-meta" id="devDurumSatiri"></div>
+    </section>
 
     <section class="card" aria-label="Kayıt ve Metin Alanı">
       <div class="label-row">
@@ -547,21 +641,123 @@
   </div>
 
   <script>
-    const HAM_API_URL = "https://meanwhile-hosted-samba-gets.trycloudflare.com";
-    const API_URL = HAM_API_URL.replace(/\/+$/, "");
+    // =========================================================================
+    // ŞİFRE AYARI: Gizli developer penceresini açmak için şifreni buraya yaz:
+    const DEV_SIFRE = "183672";
+    // =========================================================================
 
+    const HAM_API_URL = "https://meanwhile-hosted-samba-gets.trycloudflare.com";
+    const STORAGE_KEY = "aussprache_studio_api_url";
+
+    function temizUrl(url) {
+      return (url || "").trim().replace(/\/+$/, "");
+    }
+
+    function aktifApiUrlGetir() {
+      const kayitli = temizUrl(localStorage.getItem(STORAGE_KEY));
+      return kayitli || temizUrl(HAM_API_URL);
+    }
+
+    let API_URL = aktifApiUrlGetir();
     let mediaRecorder = null;
     let sesParcalari = [];
+    let baslikTikSayaci = 0;
+    let tikZamanlayici = null;
+    let devKilitAcik = false;
+
+    const siteBaslikEl = document.getElementById("siteBaslik");
+    const devPanelEl = document.getElementById("devPanel");
+    const devUrlInputEl = document.getElementById("devUrlInput");
+    const devKaydetBtn = document.getElementById("devKaydetBtn");
+    const devSifirlaBtn = document.getElementById("devSifirlaBtn");
+    const devKilitleBtn = document.getElementById("devKilitleBtn");
+    const devDurumSatiri = document.getElementById("devDurumSatiri");
 
     const baslatBtn = document.getElementById("baslatBtn");
     const durdurBtn = document.getElementById("durdurBtn");
     const durumKutusu = document.getElementById("durumKutusu");
-    const durumMetni = document.getElementById("durumMetni");
     const hedefMetinEl = document.getElementById("hedefMetin");
     const ozetAlan = document.getElementById("ozetAlan");
     const detayAlan = document.getElementById("detayAlan");
     const kelimelerEl = document.getElementById("kelimeler");
     const fonemOdak = document.getElementById("fonemOdak");
+
+    function devPanelBilgiGuncelle(ekMesaj = "") {
+      const kayitli = temizUrl(localStorage.getItem(STORAGE_KEY));
+      devUrlInputEl.value = API_URL;
+      const kaynak = kayitli ? "localStorage (özel)" : "HAM_API_URL (varsayılan)";
+      devDurumSatiri.textContent = `Aktif endpoint: ${API_URL} · Kaynak: ${kaynak}${ekMesaj ? " · " + ekMesaj : ""}`;
+    }
+
+    function devPanelAcIstegi() {
+      if (devPanelEl.classList.contains("open")) {
+        devPanelEl.classList.remove("open");
+        return;
+      }
+
+      if (!devKilitAcik) {
+        const girilen = window.prompt("Developer paneli şifresini gir:");
+        if (girilen === null) return;
+        if (girilen !== DEV_SIFRE) {
+          alert("Şifre hatalı.");
+          return;
+        }
+        devKilitAcik = true;
+      }
+
+      devPanelEl.classList.add("open");
+      devPanelBilgiGuncelle();
+      devUrlInputEl.focus();
+    }
+
+    siteBaslikEl.addEventListener("click", () => {
+      baslikTikSayaci += 1;
+      clearTimeout(tikZamanlayici);
+      tikZamanlayici = setTimeout(() => {
+        baslikTikSayaci = 0;
+      }, 1200);
+
+      if (baslikTikSayaci >= 5) {
+        baslikTikSayaci = 0;
+        devPanelAcIstegi();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.altKey && (e.key === "d" || e.key === "D")) {
+        e.preventDefault();
+        devPanelAcIstegi();
+      }
+    });
+
+    devKilitleBtn.addEventListener("click", () => {
+      devPanelEl.classList.remove("open");
+      devKilitAcik = false;
+    });
+
+    devKaydetBtn.addEventListener("click", async () => {
+      const yeni = temizUrl(devUrlInputEl.value);
+      if (!yeni.startsWith("https://")) {
+        devPanelBilgiGuncelle("Hata: Adres https:// ile başlamalı.");
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY, yeni);
+      API_URL = aktifApiUrlGetir();
+      devPanelBilgiGuncelle("Kaydedildi, bağlantı kontrol ediliyor...");
+
+      try {
+        const res = await fetch(`${API_URL}/`);
+        devPanelBilgiGuncelle(res.ok ? `Bağlantı OK (${res.status})` : `Yanıt: ${res.status}`);
+      } catch (err) {
+        devPanelBilgiGuncelle(`Bağlantı hatası: ${err.message}`);
+      }
+    });
+
+    devSifirlaBtn.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      API_URL = aktifApiUrlGetir();
+      devPanelBilgiGuncelle("Varsayılan HAM_API_URL adresine dönüldü.");
+    });
 
     function durumAyarla(mesaj, mod = "idle") {
       durumKutusu.className = "status-pill" + (mod !== "idle" ? ` ${mod}` : "");
