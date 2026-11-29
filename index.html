@@ -305,6 +305,24 @@
       filter: brightness(0.94);
     }
 
+    #ornekDinleBtn {
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    #ornekDinleBtn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    #ornekDinleBtn.ready {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
     .status-pill {
       display: inline-flex;
       align-items: center;
@@ -610,6 +628,9 @@
           <button id="durdurBtn" class="action-btn" type="button" disabled>
             <span>■</span> Durdur ve Analiz Et
           </button>
+          <button id="ornekDinleBtn" class="action-btn" type="button">
+            <span>▶</span> Örnek Okuma Hazırla
+          </button>
         </div>
 
         <div id="durumKutusu" class="status-pill">
@@ -665,6 +686,10 @@
     let tikZamanlayici = null;
     let devKilitAcik = false;
 
+    // Tek seferlik hazırlanan örnek okuma önbelleği (metin -> hazır durum)
+    const hazirOkumaOnbellegi = new Set();
+    let okumaCaliniyor = false;
+
     const siteBaslikEl = document.getElementById("siteBaslik");
     const devPanelEl = document.getElementById("devPanel");
     const devUrlInputEl = document.getElementById("devUrlInput");
@@ -675,12 +700,104 @@
 
     const baslatBtn = document.getElementById("baslatBtn");
     const durdurBtn = document.getElementById("durdurBtn");
+    const ornekDinleBtn = document.getElementById("ornekDinleBtn");
     const durumKutusu = document.getElementById("durumKutusu");
     const hedefMetinEl = document.getElementById("hedefMetin");
     const ozetAlan = document.getElementById("ozetAlan");
     const detayAlan = document.getElementById("detayAlan");
     const kelimelerEl = document.getElementById("kelimeler");
     const fonemOdak = document.getElementById("fonemOdak");
+
+    function almancaSesSec() {
+      if (!("speechSynthesis" in window)) return null;
+      const sesler = window.speechSynthesis.getVoices() || [];
+      return (
+        sesler.find((v) => v.lang && v.lang.toLowerCase().startsWith("de") && /natural|google|anna|viktor|katja/i.test(v.name)) ||
+        sesler.find((v) => v.lang && v.lang.toLowerCase().startsWith("de")) ||
+        null
+      );
+    }
+
+    function ornekButonDurumGuncelle() {
+      const metin = hedefMetinEl.value.trim();
+      if (okumaCaliniyor) {
+        ornekDinleBtn.classList.add("ready");
+        ornekDinleBtn.innerHTML = "<span>■</span> Okumayı Durdur";
+        return;
+      }
+      if (metin && hazirOkumaOnbellegi.has(metin)) {
+        ornekDinleBtn.classList.add("ready");
+        ornekDinleBtn.innerHTML = "<span>▶</span> Örnek Okumayı Dinle";
+      } else {
+        ornekDinleBtn.classList.remove("ready");
+        ornekDinleBtn.innerHTML = "<span>▶</span> Örnek Okuma Hazırla";
+      }
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => almancaSesSec();
+    }
+
+    hedefMetinEl.addEventListener("input", () => {
+      if (okumaCaliniyor) {
+        window.speechSynthesis.cancel();
+        okumaCaliniyor = false;
+      }
+      ornekButonDurumGuncelle();
+    });
+
+    ornekDinleBtn.addEventListener("click", () => {
+      const metin = hedefMetinEl.value.trim();
+      if (!metin) {
+        durumAyarla("Örnek okuma için önce bir Almanca metin gir.", "error");
+        return;
+      }
+
+      if (!("speechSynthesis" in window)) {
+        durumAyarla("Bu tarayıcı sesli okuma (SpeechSynthesis) desteklemiyor.", "error");
+        return;
+      }
+
+      if (okumaCaliniyor) {
+        window.speechSynthesis.cancel();
+        okumaCaliniyor = false;
+        ornekButonDurumGuncelle();
+        durumAyarla("Örnek okuma durduruldu", "idle");
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      const ifade = new SpeechSynthesisUtterance(metin);
+      const deVoice = almancaSesSec();
+      if (deVoice) {
+        ifade.voice = deVoice;
+      }
+      ifade.lang = "de-DE";
+      ifade.rate = 0.94;
+      ifade.pitch = 1.0;
+
+      ifade.onstart = () => {
+        okumaCaliniyor = true;
+        ornekButonDurumGuncelle();
+        durumAyarla("Almanca örnek okuma çalınıyor...", "loading");
+      };
+
+      ifade.onend = () => {
+        okumaCaliniyor = false;
+        hazirOkumaOnbellegi.add(metin);
+        ornekButonDurumGuncelle();
+        durumAyarla("Örnek okuma hazır · Tekrar dinleyebilir veya kayda geçebilirsin", "idle");
+      };
+
+      ifade.onerror = () => {
+        okumaCaliniyor = false;
+        ornekButonDurumGuncelle();
+        durumAyarla("Almanca ses sentezi başlatılamadı (cihazda de-DE sesi kontrol edilmeli).", "error");
+      };
+
+      window.speechSynthesis.speak(ifade);
+    });
 
     function devPanelBilgiGuncelle(ekMesaj = "") {
       const kayitli = temizUrl(localStorage.getItem(STORAGE_KEY));
@@ -767,14 +884,25 @@
 
     document.querySelectorAll(".chip").forEach((chip) => {
       chip.addEventListener("click", () => {
+        if (okumaCaliniyor) {
+          window.speechSynthesis.cancel();
+          okumaCaliniyor = false;
+        }
         hedefMetinEl.value = chip.dataset.text;
         hedefMetinEl.focus();
+        ornekButonDurumGuncelle();
       });
     });
 
     fetch(`${API_URL}/`).catch(() => {});
+    ornekButonDurumGuncelle();
 
     baslatBtn.addEventListener("click", async () => {
+      if (okumaCaliniyor) {
+        window.speechSynthesis.cancel();
+        okumaCaliniyor = false;
+        ornekButonDurumGuncelle();
+      }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         sesParcalari = [];
