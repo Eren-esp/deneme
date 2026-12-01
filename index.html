@@ -41,14 +41,14 @@
 
     body {
       margin: 0;
-      min-height: 100vh;
+      min-height: 100dvh;
       font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
       color: var(--ink);
       background:
         radial-gradient(circle at 12% 8%, rgba(31, 92, 82, 0.08), transparent 42%),
         radial-gradient(circle at 90% 14%, rgba(201, 106, 56, 0.09), transparent 40%),
         var(--bg);
-      padding: 28px 16px 56px;
+      padding: 24px 14px 56px;
     }
 
     .wrap {
@@ -108,7 +108,7 @@
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: var(--radius-lg);
-      padding: 22px;
+      padding: 20px;
       box-shadow: var(--shadow);
       margin-bottom: 18px;
     }
@@ -152,8 +152,8 @@
     }
 
     .dev-input {
-      flex: 1;
-      min-width: 220px;
+      flex: 1 1 210px;
+      min-width: 0;
       padding: 9px 12px;
       border-radius: var(--radius-sm);
       border: 1px solid #394a56;
@@ -215,7 +215,7 @@
       background: var(--surface-soft);
       color: var(--ink);
       border-radius: 8px;
-      padding: 4px 8px;
+      padding: 5px 8px;
       font-family: inherit;
       font-size: 0.82rem;
       font-weight: 600;
@@ -233,7 +233,7 @@
       background: var(--surface-soft);
       color: var(--ink);
       border-radius: 999px;
-      padding: 5px 11px;
+      padding: 6px 12px;
       font-size: 12.5px;
       font-family: inherit;
       cursor: pointer;
@@ -254,7 +254,7 @@
       border-radius: var(--radius-md);
       padding: 13px 15px;
       font-family: inherit;
-      font-size: 1.04rem;
+      font-size: 1rem;
       line-height: 1.55;
       color: var(--ink);
       background: #fff;
@@ -279,22 +279,31 @@
 
     .btn-group {
       display: flex;
-      gap: 10px;
+      gap: 9px;
       flex-wrap: wrap;
+      flex: 1 1 420px;
     }
 
     button.action-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
       border: none;
       border-radius: var(--radius-sm);
-      padding: 11px 16px;
+      padding: 11px 15px;
       font-family: inherit;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
+      touch-action: manipulation;
       transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    @media (max-width: 520px) {
+      .btn-group button.action-btn {
+        flex: 1 1 calc(50% - 5px);
+      }
     }
 
     button.action-btn:active:not(:disabled) {
@@ -351,9 +360,10 @@
       padding: 8px 13px;
       border-radius: 999px;
       background: var(--surface-soft);
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       font-weight: 500;
       color: var(--muted);
+      max-width: 100%;
     }
 
     .status-pill.recording {
@@ -379,6 +389,7 @@
       height: 8px;
       border-radius: 50%;
       background: currentColor;
+      flex-shrink: 0;
       animation: pulse 1.2s infinite ease-in-out;
     }
 
@@ -451,6 +462,7 @@
       justify-content: space-between;
       gap: 10px;
       margin: 4px 0 12px;
+      flex-wrap: wrap;
     }
 
     .section-heading h2 {
@@ -519,6 +531,7 @@
       font-weight: 700;
       padding: 3px 10px;
       border-radius: 999px;
+      white-space: nowrap;
     }
 
     .iyi .score-chip {
@@ -546,7 +559,7 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 4px 9px;
+      padding: 5px 9px;
       border-radius: 8px;
       font-size: 0.8rem;
       background: var(--surface-soft);
@@ -702,7 +715,7 @@
   <script>
     // =========================================================================
     // AYARLAR: Kendi şifreni ve GitHub depo bilgilerini buraya yaz:
-    const DEV_SIFRE = "183672";
+    const DEV_SIFRE = "18367";
     const GH_OWNER = "Eren-esp";
     const GH_REPO = "deneme";
     const GH_BRANCH = "main";
@@ -719,6 +732,7 @@
     let API_URL = temizUrl(HAM_API_URL);
     let apiKaynakEtiketi = "HAM_API_URL (varsayılan)";
     let mediaRecorder = null;
+    let aktifStream = null;
     let sesParcalari = [];
     let baslikTikSayaci = 0;
     let tikZamanlayici = null;
@@ -749,6 +763,12 @@
     const detayAlan = document.getElementById("detayAlan");
     const kelimelerEl = document.getElementById("kelimeler");
     const fonemOdak = document.getElementById("fonemOdak");
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
 
     async function merkeziApiUrlYukle() {
       try {
@@ -922,6 +942,7 @@
       try {
         const kayit = await ornekSesiGetirVeyaHazirla(metin, rate);
         const audio = new Audio(kayit.url);
+        audio.playsInline = true;
         aktifSesElementi = audio;
 
         audio.onplay = () => {
@@ -946,7 +967,9 @@
           speechSynthesisYedekOkut(metin);
         };
 
-        await audio.play();
+        await audio.play().catch(() => {
+          speechSynthesisYedekOkut(metin);
+        });
       } catch (_) {
         speechSynthesisYedekOkut(metin);
       }
@@ -1089,12 +1112,42 @@
       fetch(`${API_URL}/`).catch(() => {});
     })();
 
+    function desteklenenKayitSecenekleri() {
+      if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+        return { options: undefined, ext: ".webm" };
+      }
+      const adaylar = [
+        { mimeType: "audio/webm;codecs=opus", ext: ".webm" },
+        { mimeType: "audio/webm", ext: ".webm" },
+        { mimeType: "audio/mp4", ext: ".mp4" },
+        { mimeType: "audio/aac", ext: ".aac" }
+      ];
+      for (const aday of adaylar) {
+        if (MediaRecorder.isTypeSupported(aday.mimeType)) {
+          return { options: { mimeType: aday.mimeType }, ext: aday.ext };
+        }
+      }
+      return { options: undefined, ext: ".mp4" };
+    }
+
     baslatBtn.addEventListener("click", async () => {
       mevcutMetniDurdur();
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("Bu tarayıcı mikrofon kaydını desteklemiyor.");
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+        aktifStream = stream;
         sesParcalari = [];
-        mediaRecorder = new MediaRecorder(stream);
+
+        const { options, ext } = desteklenenKayitSecenekleri();
+        mediaRecorder = options ? new MediaRecorder(stream, options) : new MediaRecorder(stream);
 
         mediaRecorder.ondataavailable = (event) => {
           if (event.data && event.data.size > 0) {
@@ -1103,11 +1156,13 @@
         };
 
         mediaRecorder.onstop = async () => {
-          stream.getTracks().forEach((track) => track.stop());
-          const audioBlob = new Blob(sesParcalari, {
-            type: mediaRecorder.mimeType || "audio/webm"
-          });
-          await analizeGonder(audioBlob, "kayit.webm");
+          if (aktifStream) {
+            aktifStream.getTracks().forEach((track) => track.stop());
+            aktifStream = null;
+          }
+          const mimeTip = mediaRecorder.mimeType || (options && options.mimeType) || "audio/webm";
+          const audioBlob = new Blob(sesParcalari, { type: mimeTip });
+          await analizeGonder(audioBlob, `kayit${ext}`);
         };
 
         mediaRecorder.start();
@@ -1115,6 +1170,10 @@
         durdurBtn.disabled = false;
         durumAyarla("Kayıt alınıyor · Cümleyi net şekilde oku", "recording");
       } catch (err) {
+        if (aktifStream) {
+          aktifStream.getTracks().forEach((track) => track.stop());
+          aktifStream = null;
+        }
         durumAyarla("Mikrofon izni alınamadı: " + err.message, "error");
       }
     });
